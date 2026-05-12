@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { FiPlus, FiX, FiSave } from "react-icons/fi";
 import type { Compra, ProdVenta } from "../../types";
 import Input from "../common/input";
 import Select from "../common/select";
@@ -26,6 +27,18 @@ interface Props {
 }
 
 const emptyProd = (): ProdVenta => ({ n: "", p: 0, q: 1, d: 0 });
+
+const labelStyle: React.CSSProperties = { color: "var(--text-muted)" };
+const fieldStyle: React.CSSProperties = {
+  backgroundColor: "var(--surface-2)",
+  border: "1px solid var(--border)",
+  color: "var(--text-primary)",
+  borderRadius: "12px",
+  padding: "10px 12px",
+  fontSize: "13px",
+  outline: "none",
+  width: "100%",
+};
 
 export default function CompraForm({
   initial,
@@ -56,7 +69,6 @@ export default function CompraForm({
     setProds((prev) =>
       prev.map((p, idx) => (idx === i ? { ...p, [field]: val } : p)),
     );
-
   const addProd = () => setProds((p) => [...p, emptyProd()]);
   const removeProd = (i: number) =>
     setProds((p) => p.filter((_, idx) => idx !== i));
@@ -87,19 +99,34 @@ export default function CompraForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      {/* Empresa y fechas */}
+      {/* ── Empresa y fechas ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {/* Empresa */}
         <div>
-          <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
-            Empresa / Proveedor <span className="text-red-400">*</span>
+          <label
+            className="block text-[10px] font-bold uppercase tracking-wider mb-1.5"
+            style={labelStyle}
+          >
+            Empresa / Proveedor <span style={{ color: "#f87171" }}>*</span>
           </label>
           <select
             value={empresa}
             onChange={(e) => setEmpresa(e.target.value)}
             required
-            className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent transition"
+            style={fieldStyle}
+            onFocus={(e) => {
+              (e.currentTarget as HTMLElement).style.borderColor =
+                "var(--brand)";
+              (e.currentTarget as HTMLElement).style.boxShadow =
+                "0 0 0 3px rgba(59,91,219,0.2)";
+            }}
+            onBlur={(e) => {
+              (e.currentTarget as HTMLElement).style.borderColor =
+                "var(--border)";
+              (e.currentTarget as HTMLElement).style.boxShadow = "";
+            }}
           >
-            <option value="">— Seleccionar empresa —</option>
+            <option value="">-- Seleccionar empresa --</option>
             {EMPRESAS.map((e) => (
               <option key={e} value={e}>
                 {e}
@@ -108,8 +135,9 @@ export default function CompraForm({
           </select>
         </div>
 
+        {/* Metodo — solo el select, SIN botones duplicados */}
         <Select
-          label="Método de pago *"
+          label="Metodo de pago *"
           value={metodo}
           onChange={setMetodo}
           options={METODOS_PAGO.map((m) => ({ value: m, label: m }))}
@@ -135,15 +163,19 @@ export default function CompraForm({
           onChange={setFechaPago}
         />
 
+        {/* Cuotas */}
         <div>
-          <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+          <label
+            className="block text-[10px] font-bold uppercase tracking-wider mb-1.5"
+            style={labelStyle}
+          >
             Cuotas
           </label>
           <div className="flex items-center gap-3">
             <select
               value={cuotas > 1 ? "si" : "no"}
               onChange={(e) => setCuotas(e.target.value === "no" ? 1 : 2)}
-              className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-violet-500 transition"
+              style={{ ...fieldStyle, width: "auto" }}
             >
               <option value="no">Contado</option>
               <option value="si">A cuotas</option>
@@ -155,11 +187,19 @@ export default function CompraForm({
                 max="60"
                 value={cuotas}
                 onChange={(e) => setCuotas(+e.target.value)}
-                className="w-20 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-violet-500 transition"
+                className="w-20 rounded-xl px-3 py-2.5 text-sm outline-none"
+                style={{
+                  backgroundColor: "var(--surface-2)",
+                  border: "1px solid var(--border)",
+                  color: "var(--text-primary)",
+                }}
               />
             )}
             {cuotas > 1 && total > 0 && (
-              <span className="text-xs text-violet-600 dark:text-violet-400 font-bold">
+              <span
+                className="text-xs font-bold"
+                style={{ color: "var(--brand)" }}
+              >
                 {formatCOP(total / cuotas)} c/u
               </span>
             )}
@@ -186,45 +226,41 @@ export default function CompraForm({
         />
       </div>
 
-      {/* Método de pago visual */}
-      <div>
-        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
-          Forma de pago
-        </p>
-        <div className="flex gap-2 flex-wrap">
-          {METODOS_PAGO.map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setMetodo(m)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold border-2 transition ${
-                metodo === m
-                  ? "border-violet-500 bg-violet-50 dark:bg-violet-900/30 text-violet-600 dark:text-violet-400"
-                  : "border-slate-200 dark:border-slate-700 text-slate-500 hover:border-violet-300"
-              }`}
-            >
-              {m === "Efectivo" ? "💵" : m === "Pago Móvil" ? "📱" : "🔁"} {m}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Productos */}
+      {/* ── Productos ── */}
       <div>
         <div className="flex items-center justify-between mb-2">
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+          <p
+            className="text-[10px] font-bold uppercase tracking-wider"
+            style={labelStyle}
+          >
             Productos
           </p>
-          <Button size="sm" variant="ghost" type="button" onClick={addProd}>
-            ＋ Agregar
-          </Button>
+          <button
+            type="button"
+            onClick={addProd}
+            className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold rounded-lg"
+            style={{
+              backgroundColor: "var(--brand-subtle)",
+              color: "var(--brand)",
+            }}
+          >
+            <FiPlus size={11} /> Agregar
+          </button>
         </div>
 
-        <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
-          <div className="overflow-x-auto">
+        <div
+          className="rounded-xl"
+          style={{ border: "1px solid var(--border)", overflow: "visible" }}
+        >
+          <div style={{ overflowX: "auto", overflowY: "visible" }}>
             <table className="w-full min-w-[560px]">
               <thead>
-                <tr className="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
+                <tr
+                  style={{
+                    backgroundColor: "var(--surface-2)",
+                    borderBottom: "1px solid var(--border)",
+                  }}
+                >
                   {[
                     "Producto",
                     "Precio",
@@ -235,7 +271,8 @@ export default function CompraForm({
                   ].map((h) => (
                     <th
                       key={h}
-                      className="px-3 py-2 text-[10px] font-bold text-slate-400 uppercase text-left"
+                      className="px-3 py-2 text-[10px] font-bold uppercase text-left"
+                      style={{ color: "var(--text-muted)" }}
                     >
                       {h}
                     </th>
@@ -248,25 +285,38 @@ export default function CompraForm({
                   return (
                     <tr
                       key={i}
-                      className="border-b border-slate-100 dark:border-slate-800 last:border-0"
+                      style={{ borderBottom: "1px solid var(--border)" }}
                     >
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2" style={{ minWidth: "180px" }}>
+                        {/* Texto visible con color correcto en modo claro/oscuro */}
                         <input
                           value={p.n}
                           onChange={(e) => updateProd(i, "n", e.target.value)}
                           placeholder="Nombre del producto"
-                          className="w-full bg-transparent text-sm text-slate-800 dark:text-slate-100 outline-none placeholder:text-slate-300"
+                          className="w-full bg-transparent text-sm outline-none"
+                          style={{ color: "var(--text-primary)" }}
                         />
                       </td>
                       <td className="px-3 py-2">
-                        <input
-                          type="number"
-                          min="0"
-                          value={p.p || ""}
-                          onChange={(e) => updateProd(i, "p", +e.target.value)}
-                          placeholder="0"
-                          className="w-24 bg-transparent text-sm text-slate-800 dark:text-slate-100 outline-none"
-                        />
+                        <div className="flex items-center gap-1">
+                          <span
+                            className="text-xs"
+                            style={{ color: "var(--text-muted)" }}
+                          >
+                            $
+                          </span>
+                          <input
+                            type="number"
+                            min="0"
+                            value={p.p || ""}
+                            placeholder="0"
+                            onChange={(e) =>
+                              updateProd(i, "p", +e.target.value)
+                            }
+                            className="w-24 bg-transparent text-sm outline-none"
+                            style={{ color: "var(--text-primary)" }}
+                          />
+                        </div>
                       </td>
                       <td className="px-3 py-2">
                         <input
@@ -274,20 +324,35 @@ export default function CompraForm({
                           min="1"
                           value={p.q}
                           onChange={(e) => updateProd(i, "q", +e.target.value)}
-                          className="w-16 bg-transparent text-sm text-slate-800 dark:text-slate-100 outline-none"
+                          className="w-16 bg-transparent text-sm outline-none"
+                          style={{ color: "var(--text-primary)" }}
                         />
                       </td>
                       <td className="px-3 py-2">
-                        <input
-                          type="number"
-                          min="0"
-                          max="100"
-                          value={p.d}
-                          onChange={(e) => updateProd(i, "d", +e.target.value)}
-                          className="w-16 bg-transparent text-sm text-slate-800 dark:text-slate-100 outline-none"
-                        />
+                        <div className="flex items-center gap-0.5">
+                          <input
+                            type="number"
+                            min="0"
+                            max="100"
+                            value={p.d}
+                            onChange={(e) =>
+                              updateProd(i, "d", +e.target.value)
+                            }
+                            className="w-14 bg-transparent text-sm outline-none"
+                            style={{ color: "var(--text-primary)" }}
+                          />
+                          <span
+                            className="text-xs"
+                            style={{ color: "var(--text-muted)" }}
+                          >
+                            %
+                          </span>
+                        </div>
                       </td>
-                      <td className="px-3 py-2 text-sm font-bold text-violet-600 dark:text-violet-400 whitespace-nowrap">
+                      <td
+                        className="px-3 py-2 text-sm font-bold whitespace-nowrap"
+                        style={{ color: "var(--brand)" }}
+                      >
                         {formatCOP(sub)}
                       </td>
                       <td className="px-3 py-2">
@@ -295,9 +360,13 @@ export default function CompraForm({
                           <button
                             type="button"
                             onClick={() => removeProd(i)}
-                            className="text-red-400 hover:text-red-600 text-lg leading-none"
+                            className="w-6 h-6 rounded-lg flex items-center justify-center"
+                            style={{
+                              backgroundColor: "#fee2e2",
+                              color: "#dc2626",
+                            }}
                           >
-                            ✕
+                            <FiX size={11} />
                           </button>
                         )}
                       </td>
@@ -310,55 +379,86 @@ export default function CompraForm({
         </div>
 
         {/* Total */}
-        <div className="mt-3 p-4 bg-violet-50 dark:bg-violet-900/20 border border-violet-200 dark:border-violet-800 rounded-xl flex justify-between items-center">
-          <div className="text-sm text-slate-500 space-y-0.5">
+        <div
+          className="mt-3 p-4 rounded-xl flex justify-between items-center"
+          style={{
+            backgroundColor: "var(--brand-subtle)",
+            border: "1px solid var(--border)",
+          }}
+        >
+          <div
+            className="text-sm space-y-0.5"
+            style={{ color: "var(--text-secondary)" }}
+          >
             <p>
               Subtotal:{" "}
-              <span className="font-semibold text-slate-700 dark:text-slate-200">
+              <span
+                className="font-semibold"
+                style={{ color: "var(--text-primary)" }}
+              >
                 {formatCOP(subtotal)}
               </span>
             </p>
             {descuento > 0 && (
-              <p className="text-red-500">Descuento: -{formatCOP(descuento)}</p>
+              <p style={{ color: "#dc2626" }}>
+                Descuento: -{formatCOP(descuento)}
+              </p>
             )}
             {cuotas > 1 && total > 0 && (
-              <p className="text-violet-600 dark:text-violet-400 font-semibold">
+              <p className="font-semibold" style={{ color: "var(--brand)" }}>
                 {cuotas} cuotas de {formatCOP(total / cuotas)}
               </p>
             )}
           </div>
           <div className="text-right">
-            <p className="text-[10px] font-bold text-slate-400 uppercase">
+            <p className="text-[10px] font-bold uppercase" style={labelStyle}>
               Total
             </p>
-            <p className="text-2xl font-extrabold text-violet-600 dark:text-violet-400 tracking-tight">
+            <p
+              className="text-2xl font-extrabold tracking-tight"
+              style={{ color: "var(--brand)" }}
+            >
               {formatCOP(total)}
             </p>
           </div>
         </div>
       </div>
 
-      {/* Notas */}
+      {/* ── Notas ── */}
       <div>
-        <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+        <label
+          className="block text-[10px] font-bold uppercase tracking-wider mb-1.5"
+          style={labelStyle}
+        >
           Observaciones
         </label>
         <textarea
           value={notas}
           onChange={(e) => setNotas(e.target.value)}
-          placeholder="Número de factura, condiciones del proveedor..."
+          placeholder="Numero de factura, condiciones del proveedor..."
           rows={2}
-          className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-violet-500 transition resize-none placeholder:text-slate-300"
+          className="resize-none"
+          style={{ ...fieldStyle, lineHeight: "1.5" }}
+          onFocus={(e) => {
+            (e.currentTarget as HTMLElement).style.borderColor = "var(--brand)";
+            (e.currentTarget as HTMLElement).style.boxShadow =
+              "0 0 0 3px rgba(59,91,219,0.2)";
+          }}
+          onBlur={(e) => {
+            (e.currentTarget as HTMLElement).style.borderColor =
+              "var(--border)";
+            (e.currentTarget as HTMLElement).style.boxShadow = "";
+          }}
         />
       </div>
 
-      {/* Acciones */}
+      {/* ── Acciones ── */}
       <div className="flex justify-between pt-2">
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancelar
         </Button>
-        <Button type="submit" variant="purple" disabled={loading}>
-          {loading ? "Guardando..." : "💾 Guardar compra"}
+        <Button type="submit" disabled={loading}>
+          <FiSave size={14} /> {loading ? "Guardando..." : "Guardar compra"}
         </Button>
       </div>
     </form>

@@ -84,9 +84,47 @@ export default function ComprasPage() {
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const resetPage = () => setPage(1);
 
-  const totalGasto = items.reduce((s, c) => s + c.total, 0);
+  const totalGasto = items.reduce((s, c) => s + Number(c.total), 0);
   const pagadas = items.filter((c) => c.estadoPago === "pagado").length;
   const porPagar = items.filter((c) => c.estadoPago !== "pagado").length;
+
+  // Exportar CSV
+  const handleExportar = () => {
+    const encabezados = [
+      "N°",
+      "Empresa",
+      "Metodo",
+      "Cuotas",
+      "Total",
+      "Estado Entrega",
+      "Estado Pago",
+      "Notas",
+    ];
+    const filas = filtered.map((c) => [
+      c.id,
+      c.empresa,
+      c.metodo,
+      c.cuotas > 1 ? `${c.cuotas} cuotas` : "Contado",
+      Number(c.total),
+      c.estado,
+      c.estadoPago,
+      c.notas || "",
+    ]);
+    const contenido = [encabezados, ...filas]
+      .map((f) =>
+        f.map((cel) => `"${String(cel).replace(/"/g, '""')}"`).join(","),
+      )
+      .join("\n");
+    const blob = new Blob(["\uFEFF" + contenido], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `compras_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const handleSave = async (data: Omit<Compra, "id">) => {
     setSaving(true);
@@ -101,7 +139,7 @@ export default function ComprasPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("¿Eliminar esta compra?")) return;
+    if (!confirm("Eliminar esta compra?")) return;
     await remove(id);
     setDetalle(null);
   };
@@ -205,7 +243,7 @@ export default function ComprasPage() {
               ph: "Entrega: Todos",
               opts: [
                 { value: "completado", label: "Completado" },
-                { value: "transito", label: "En tránsito" },
+                { value: "transito", label: "En transito" },
                 { value: "pendiente", label: "Pendiente" },
                 { value: "cancelado", label: "Cancelado" },
               ],
@@ -232,10 +270,10 @@ export default function ComprasPage() {
                 setFMetodo(v);
                 resetPage();
               },
-              ph: "Método: Todos",
+              ph: "Metodo: Todos",
               opts: [
                 { value: "Efectivo", label: "Efectivo" },
-                { value: "Pago Móvil", label: "Pago Móvil" },
+                { value: "Pago Movil", label: "Pago Movil" },
                 { value: "Transferencia", label: "Transferencia" },
               ],
             },
@@ -293,14 +331,27 @@ export default function ComprasPage() {
               </p>
             </div>
             <button
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl"
+              onClick={handleExportar}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl transition-all"
               style={{
                 border: "1px solid var(--border)",
                 color: "var(--text-secondary)",
                 backgroundColor: "var(--surface-2)",
               }}
+              onMouseEnter={(e) => {
+                const el = e.currentTarget as HTMLElement;
+                el.style.backgroundColor = "var(--brand-subtle)";
+                el.style.color = "var(--brand)";
+                el.style.borderColor = "var(--brand)";
+              }}
+              onMouseLeave={(e) => {
+                const el = e.currentTarget as HTMLElement;
+                el.style.backgroundColor = "var(--surface-2)";
+                el.style.color = "var(--text-secondary)";
+                el.style.borderColor = "var(--border)";
+              }}
             >
-              <FiDownload size={12} /> Exportar
+              <FiDownload size={12} /> Exportar CSV
             </button>
           </div>
 
@@ -311,7 +362,7 @@ export default function ComprasPage() {
                   {[
                     "N°",
                     "Empresa",
-                    "Método",
+                    "Metodo",
                     "Cuotas",
                     "Total",
                     "Estado entrega",
@@ -462,7 +513,7 @@ export default function ComprasPage() {
               style={{ borderTop: "1px solid var(--border)" }}
             >
               <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                Mostrando {(page - 1) * PAGE_SIZE + 1}–
+                Mostrando {(page - 1) * PAGE_SIZE + 1}-
                 {Math.min(page * PAGE_SIZE, filtered.length)} de{" "}
                 {filtered.length}
               </p>
@@ -514,6 +565,7 @@ export default function ComprasPage() {
         </div>
       </div>
 
+      {/* Modal crear/editar */}
       <Modal
         open={modalForm}
         onClose={() => {
@@ -537,6 +589,7 @@ export default function ComprasPage() {
         />
       </Modal>
 
+      {/* Modal detalle */}
       {detalle && (
         <Modal
           open={!!detalle}
@@ -585,7 +638,7 @@ export default function ComprasPage() {
             >
               {[
                 ["Empresa", detalle.empresa],
-                ["Método", detalle.metodo],
+                ["Metodo", detalle.metodo],
                 [
                   "Cuotas",
                   detalle.cuotas > 1 ? `${detalle.cuotas} cuotas` : "Contado",
@@ -633,8 +686,8 @@ export default function ComprasPage() {
                       className="text-xs mt-0.5"
                       style={{ color: "var(--text-muted)" }}
                     >
-                      {formatCOP(p.p)} × {p.q}
-                      {p.d ? ` · Desc. ${p.d}%` : ""}
+                      {formatCOP(p.p)} x {p.q}
+                      {p.d ? ` Desc. ${p.d}%` : ""}
                     </p>
                   </div>
                   <p className="font-bold" style={{ color: "var(--brand)" }}>
@@ -670,7 +723,7 @@ export default function ComprasPage() {
           onClose={() => setPagoTarget(null)}
           ventaId={pagoTarget.id}
           clienteNombre={pagoTarget.empresa}
-          total={pagoTarget.total}
+          total={Number(pagoTarget.total)}
           estadoPago={pagoTarget.estadoPago}
           onConfirm={handlePago}
           titleOverride="Registrar Pago a Proveedor"

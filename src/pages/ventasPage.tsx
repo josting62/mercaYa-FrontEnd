@@ -83,14 +83,11 @@ export default function VentasPage() {
   const [pagoTarget, setPagoTarget] = useState<Venta | null>(null);
   const [saving, setSaving] = useState(false);
 
-  // Despacho
   const [despachoModal, setDespachoModal] = useState<{
     venta: Venta;
     despacho: any;
   } | null>(null);
   const [creandoDespacho, setCreandoDespacho] = useState<string | null>(null);
-
-  // PIN para eliminar venta
   const [pinVentaId, setPinVentaId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -119,6 +116,48 @@ export default function VentasPage() {
   const pagadas = items.filter((v) => v.estadoPago === "pagado").length;
   const noPagadas = items.filter((v) => v.estadoPago !== "pagado").length;
 
+  // ── Exportar CSV ──
+  const handleExportar = () => {
+    const encabezados = [
+      "N°",
+      "Cliente",
+      "Método",
+      "Total",
+      "Estado Entrega",
+      "Estado Pago",
+      "Productos",
+      "Notas",
+    ];
+    const filas = filtered.map((v) => [
+      v.id,
+      v.cliente,
+      v.metodo,
+      Number(v.total),
+      v.estado,
+      v.estadoPago,
+      v.prods?.map((p) => `${p.n} x${p.q}`).join(" | ") || "",
+      v.notas || "",
+    ]);
+
+    const contenido = [encabezados, ...filas]
+      .map((fila) =>
+        fila.map((cel) => `"${String(cel).replace(/"/g, '""')}"`).join(","),
+      )
+      .join("\n");
+
+    // BOM para que Excel abra bien los caracteres en español
+    const bom = "\uFEFF";
+    const blob = new Blob([bom + contenido], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `ventas_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   // ── Handlers ──
   const handleSave = async (data: Omit<Venta, "id">) => {
     setSaving(true);
@@ -139,7 +178,6 @@ export default function VentasPage() {
     setDetalle(null);
   };
 
-  // Si es admin → elimina directo. Si no → pide PIN
   const handleEliminarConPermiso = (id: string) => {
     if (perms.eliminarVenta) {
       handleDelete(id);
@@ -372,15 +410,29 @@ export default function VentasPage() {
                 {filtered.length} registro{filtered.length !== 1 ? "s" : ""}
               </p>
             </div>
+            {/* ── BOTÓN EXPORTAR FUNCIONAL ── */}
             <button
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl"
+              onClick={handleExportar}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl transition-all"
               style={{
                 border: "1px solid var(--border)",
                 color: "var(--text-secondary)",
                 backgroundColor: "var(--surface-2)",
               }}
+              onMouseEnter={(e) => {
+                const el = e.currentTarget as HTMLElement;
+                el.style.backgroundColor = "var(--brand-subtle)";
+                el.style.color = "var(--brand)";
+                el.style.borderColor = "var(--brand)";
+              }}
+              onMouseLeave={(e) => {
+                const el = e.currentTarget as HTMLElement;
+                el.style.backgroundColor = "var(--surface-2)";
+                el.style.color = "var(--text-secondary)";
+                el.style.borderColor = "var(--border)";
+              }}
             >
-              <FiDownload size={12} /> Exportar
+              <FiDownload size={12} /> Exportar CSV
             </button>
           </div>
 
@@ -689,7 +741,6 @@ export default function VentasPage() {
           size="sm"
           footer={
             <>
-              {/* Eliminar — solo visible si tiene permiso o pide PIN */}
               <button
                 onClick={() => handleEliminarConPermiso(detalle.id)}
                 className="px-4 py-2 text-sm font-bold rounded-xl transition-all flex items-center gap-1.5"
@@ -844,7 +895,7 @@ export default function VentasPage() {
         />
       )}
 
-      {/* ── PIN Modal — para eliminar venta sin ser admin ── */}
+      {/* ── PIN Modal ── */}
       <PinModal
         open={!!pinVentaId}
         onClose={() => setPinVentaId(null)}

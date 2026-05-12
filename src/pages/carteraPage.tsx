@@ -41,14 +41,29 @@ export default function CarteraPage() {
     fetchHistorial();
   }, []);
 
-  const totalCobrar = cobrar.reduce((s, c) => s + c.total, 0);
-  const totalPagar = pagar.reduce((s, p) => s + p.total, 0);
+  const totalCobrar = cobrar.reduce((s, c) => s + Number(c.total), 0);
+  const totalPagar = pagar.reduce((s, p) => s + Number(p.total), 0);
 
   const TABS: { id: Tab; label: string; count: number }[] = [
     { id: "cobrar", label: "Por cobrar", count: cobrar.length },
     { id: "pagar", label: "Por pagar", count: pagar.length },
     { id: "historial", label: "Historial", count: historial.length },
   ];
+
+  // FIX pago parcial: después de registrar, recarga la lista
+  const handleCobro = async (monto: number, metodo: string) => {
+    await registrarCobro(cobroTarget.id, monto, metodo);
+    setCobroTarget(null);
+    fetchCobrar();
+    fetchHistorial();
+  };
+
+  const handlePago = async (monto: number, metodo: string) => {
+    await registrarPago(pagoTarget.id, monto, metodo);
+    setPagoTarget(null);
+    fetchPagar();
+    fetchHistorial();
+  };
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
@@ -149,7 +164,7 @@ export default function CarteraPage() {
                   >
                     <FiCheck size={40} className="mx-auto mb-3 opacity-40" />
                     <p className="text-sm font-medium">
-                      Todo cobrado — sin cuentas pendientes
+                      Todo cobrado - sin cuentas pendientes
                     </p>
                   </div>
                 ) : (
@@ -204,7 +219,7 @@ export default function CarteraPage() {
                         </p>
                         <button
                           onClick={() => setCobroTarget(c)}
-                          className="px-3.5 py-2 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5"
+                          className="px-3.5 py-2 text-white text-xs font-bold rounded-xl transition-all"
                           style={{
                             backgroundColor: "var(--brand)",
                             boxShadow: "var(--shadow-brand)",
@@ -316,7 +331,7 @@ export default function CarteraPage() {
                           "Tipo",
                           "Nombre",
                           "Concepto",
-                          "Método",
+                          "Metodo",
                           "Monto",
                         ].map((h) => (
                           <th
@@ -416,33 +431,29 @@ export default function CarteraPage() {
         )}
       </div>
 
+      {/* PagoModal para cobros */}
       {cobroTarget && (
         <PagoModal
           open={!!cobroTarget}
           onClose={() => setCobroTarget(null)}
           ventaId={cobroTarget.id}
           clienteNombre={cobroTarget.cliente}
-          total={cobroTarget.total}
+          total={Number(cobroTarget.total)}
           estadoPago={cobroTarget.estadoPago}
-          onConfirm={async (monto, metodo) => {
-            await registrarCobro(cobroTarget.id, monto, metodo);
-            setCobroTarget(null);
-          }}
+          onConfirm={handleCobro}
         />
       )}
 
+      {/* PagoModal para pagos a proveedor */}
       {pagoTarget && (
         <PagoModal
           open={!!pagoTarget}
           onClose={() => setPagoTarget(null)}
           ventaId={pagoTarget.id}
           clienteNombre={pagoTarget.empresa}
-          total={pagoTarget.total}
+          total={Number(pagoTarget.total)}
           estadoPago={pagoTarget.estadoPago}
-          onConfirm={async (monto, metodo) => {
-            await registrarPago(pagoTarget.id, monto, metodo);
-            setPagoTarget(null);
-          }}
+          onConfirm={handlePago}
           titleOverride="Registrar Pago a Proveedor"
         />
       )}

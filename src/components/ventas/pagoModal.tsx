@@ -18,7 +18,7 @@ interface Props {
 
 const METODO_ICONS: Record<string, React.ReactNode> = {
   Efectivo: <FiDollarSign size={13} />,
-  "Pago Móvil": <FiSmartphone size={13} />,
+  "Pago Movil": <FiSmartphone size={13} />,
   Transferencia: <FiRepeat size={13} />,
 };
 
@@ -37,8 +37,21 @@ export default function PagoModal({
   const [metodo, setMetodo] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const montoNum = tipo === "total" ? total : +monto;
+  // FIX: para pago parcial, el monto no puede superar el total
+  const montoNum =
+    tipo === "total" ? total : Math.min(Math.max(0, +monto || 0), total);
+
   const nuevoEstado = montoNum >= total ? "pagado" : "parcial";
+
+  // Actualiza el input limitando al total
+  const handleMontoChange = (val: string) => {
+    const num = parseFloat(val) || 0;
+    if (num > total) {
+      setMonto(String(total));
+    } else {
+      setMonto(val);
+    }
+  };
 
   const handleConfirm = async () => {
     if (!metodo) return;
@@ -81,8 +94,8 @@ export default function PagoModal({
           style={{ backgroundColor: "var(--surface-2)" }}
         >
           {[
-            ["Venta", ventaId],
-            ["Cliente", clienteNombre],
+            ["Referencia", ventaId],
+            ["Cliente / Empresa", clienteNombre],
           ].map(([k, v]) => (
             <div key={k} className="flex justify-between">
               <span style={{ color: "var(--text-muted)" }}>{k}</span>
@@ -134,7 +147,10 @@ export default function PagoModal({
             <button
               key={t.id}
               type="button"
-              onClick={() => setTipo(t.id)}
+              onClick={() => {
+                setTipo(t.id);
+                setMonto("");
+              }}
               className="p-3.5 rounded-xl text-center transition-all"
               style={
                 tipo === t.id
@@ -172,14 +188,14 @@ export default function PagoModal({
           ))}
         </div>
 
-        {/* Monto parcial */}
+        {/* Monto parcial — con límite máximo = total */}
         {tipo === "parcial" && (
           <div>
             <label
               className="block text-[10px] font-bold uppercase tracking-wider mb-1.5"
               style={{ color: "var(--text-muted)" }}
             >
-              Monto del abono
+              Monto del abono (máx. {formatCOP(total)})
             </label>
             <div
               className="flex items-center gap-2 rounded-xl px-3 py-2.5"
@@ -197,8 +213,9 @@ export default function PagoModal({
               <input
                 type="number"
                 min="1"
+                max={total}
                 value={monto}
-                onChange={(e) => setMonto(e.target.value)}
+                onChange={(e) => handleMontoChange(e.target.value)}
                 placeholder="0"
                 className="flex-1 bg-transparent text-lg font-extrabold outline-none"
                 style={{ color: "var(--text-primary)" }}
@@ -210,8 +227,8 @@ export default function PagoModal({
                 style={{ color: +monto >= total ? "#16a34a" : "#a16207" }}
               >
                 {+monto >= total
-                  ? "Cubre el total — quedará Pagado"
-                  : `Saldo restante: ${formatCOP(total - +monto)} — quedará Parcial`}
+                  ? "Cubre el total — quedara Pagado"
+                  : `Saldo restante: ${formatCOP(total - +monto)} — quedara Parcial`}
               </p>
             )}
           </div>
@@ -223,7 +240,7 @@ export default function PagoModal({
             className="text-[10px] font-bold uppercase tracking-wider mb-2"
             style={{ color: "var(--text-muted)" }}
           >
-            Método de pago recibido
+            Metodo de pago recibido
           </p>
           <div className="flex gap-2 flex-wrap">
             {METODOS_PAGO.map((m) => (

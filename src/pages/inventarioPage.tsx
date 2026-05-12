@@ -120,11 +120,18 @@ export default function InventarioPage() {
     setGlobalQ("");
   };
 
+  // FIX: fetchAll después de guardar para actualizar en tiempo real sin recargar
   const handleSave = async (data: Omit<Producto, "id">) => {
+    // Validar stock no negativo
+    if ((data as any).stock < 0) {
+      alert("El stock no puede ser negativo");
+      return;
+    }
     setSaving(true);
     try {
       if (editing) await update(editing.id, data);
       else await create(data);
+      // fetchAll() ya se llama dentro de create/update en el store
       setModalForm(false);
       setEditing(null);
     } finally {
@@ -133,7 +140,7 @@ export default function InventarioPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("¿Eliminar este producto?")) return;
+    if (!confirm("Eliminar este producto?")) return;
     await remove(id);
   };
 
@@ -214,7 +221,7 @@ export default function InventarioPage() {
           ))}
         </div>
 
-        {/* Vista categorías */}
+        {/* Vista categorias */}
         {vista === "categorias" && (
           <>
             <div className="relative max-w-md">
@@ -226,7 +233,7 @@ export default function InventarioPage() {
               <input
                 value={globalQ}
                 onChange={(e) => setGlobalQ(e.target.value)}
-                placeholder="Búsqueda global en todo el inventario..."
+                placeholder="Busqueda global en todo el inventario..."
                 style={inputStyle}
               />
             </div>
@@ -277,7 +284,7 @@ export default function InventarioPage() {
           </>
         )}
 
-        {/* Vista productos de categoría */}
+        {/* Vista productos de categoria */}
         {vista === "productos" && (
           <>
             <div className="flex flex-wrap items-center gap-3">
@@ -294,9 +301,9 @@ export default function InventarioPage() {
                     "var(--text-muted)")
                 }
               >
-                ← Categorías
+                Categorias
               </button>
-              <span style={{ color: "var(--border-strong)" }}>›</span>
+              <span style={{ color: "var(--border)" }}>›</span>
               <span
                 className="text-sm font-bold"
                 style={{ color: catInfo.color }}
@@ -315,7 +322,7 @@ export default function InventarioPage() {
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Buscar en esta categoría..."
+                  placeholder="Buscar en esta categoria..."
                   style={{ ...inputStyle, padding: "8px 12px 8px 32px" }}
                 />
               </div>
@@ -334,7 +341,7 @@ export default function InventarioPage() {
                 onChange={(e) => setFSort(e.target.value)}
                 style={selectStyle}
               >
-                <option value="nombre">A–Z Nombre</option>
+                <option value="nombre">A-Z Nombre</option>
                 <option value="precio_v_desc">Mayor precio</option>
                 <option value="precio_v_asc">Menor precio</option>
                 <option value="stock_desc">Mayor stock</option>

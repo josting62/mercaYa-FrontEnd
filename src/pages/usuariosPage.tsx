@@ -37,10 +37,12 @@ const inputStyle: React.CSSProperties = {
   width: "100%",
 };
 
+// FIX: se agrega cajera al mapa de estilos
 const ROL_STYLES: Record<string, { bg: string; color: string }> = {
   admin: { bg: "var(--brand-subtle)", color: "var(--brand)" },
   vendedor: { bg: "#dcfce7", color: "#15803d" },
   bodega: { bg: "#fef9c3", color: "#a16207" },
+  cajera: { bg: "#f3e8ff", color: "#7c3aed" },
 };
 
 const ESTADO_STYLES: Record<string, { bg: string; color: string }> = {
@@ -68,7 +70,6 @@ export default function UsuariosPage() {
   const { onMenuClick } = useOutletContext<{ onMenuClick: () => void }>();
   const perms = usePermissions();
 
-  // Redirige si no es admin
   if (!perms.gestionarUsuarios) return <Navigate to="/dashboard" replace />;
 
   const {
@@ -92,8 +93,6 @@ export default function UsuariosPage() {
   const [showPin, setShowPin] = useState(false);
   const [nuevoPin, setNuevoPin] = useState("");
   const [pinCopiado, setPinCopiado] = useState(false);
-
-  // Pin recién creado — para mostrárselo al admin
   const [pinGenerado, setPinGenerado] = useState<{
     usuario: string;
     pin: string;
@@ -103,7 +102,9 @@ export default function UsuariosPage() {
     fetchAll();
   }, []);
 
-  const activos = items.filter((u) => u.estado === "activo").length;
+  const activos = items.filter(
+    (u) => u.estado?.toLowerCase() === "activo",
+  ).length;
   const vendedores = items.filter((u) => u.rol === "vendedor").length;
   const bodegas = items.filter((u) => u.rol === "bodega").length;
 
@@ -154,7 +155,7 @@ export default function UsuariosPage() {
   };
 
   const handleDelete = async (id: number, nombre: string) => {
-    if (!confirm(`¿Desactivar al usuario "${nombre}"?`)) return;
+    if (!confirm(`Desactivar al usuario "${nombre}"?`)) return;
     await remove(id);
   };
 
@@ -275,8 +276,13 @@ export default function UsuariosPage() {
                   </tr>
                 ) : (
                   items.map((u) => {
-                    const rs = ROL_STYLES[u.rol] || ROL_STYLES.vendedor;
-                    const es = ESTADO_STYLES[u.estado] || ESTADO_STYLES.activo;
+                    // FIX: case-insensitive para comparar estado y rol
+                    const rolKey = u.rol?.toLowerCase() || "vendedor";
+                    const estadoKey = u.estado?.toLowerCase() || "activo";
+                    const rs = ROL_STYLES[rolKey] || ROL_STYLES.vendedor;
+                    const es = ESTADO_STYLES[estadoKey] || ESTADO_STYLES.activo;
+                    const estaActivo = estadoKey === "activo";
+
                     return (
                       <tr
                         key={u.id}
@@ -321,8 +327,8 @@ export default function UsuariosPage() {
                             className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold"
                             style={{ backgroundColor: rs.bg, color: rs.color }}
                           >
-                            {u.rol === "admin" && <FiShield size={9} />}
-                            {u.rol.charAt(0).toUpperCase() + u.rol.slice(1)}
+                            {rolKey === "admin" && <FiShield size={9} />}
+                            {rolKey.charAt(0).toUpperCase() + rolKey.slice(1)}
                           </span>
                         </td>
 
@@ -331,8 +337,8 @@ export default function UsuariosPage() {
                             className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold"
                             style={{ backgroundColor: es.bg, color: es.color }}
                           >
-                            {u.estado.charAt(0).toUpperCase() +
-                              u.estado.slice(1)}
+                            {estadoKey.charAt(0).toUpperCase() +
+                              estadoKey.slice(1)}
                           </span>
                         </td>
 
@@ -378,6 +384,7 @@ export default function UsuariosPage() {
                             >
                               <FiEdit2 size={13} />
                             </button>
+
                             {/* Cambiar PIN */}
                             <button
                               onClick={() => {
@@ -404,8 +411,9 @@ export default function UsuariosPage() {
                             >
                               <FiShield size={13} />
                             </button>
-                            {/* Desactivar */}
-                            {u.estado === "activo" && (
+
+                            {/* FIX: case-insensitive, siempre visible si está activo */}
+                            {estaActivo && (
                               <button
                                 onClick={() => handleDelete(u.id, u.nombre)}
                                 title="Desactivar usuario"
@@ -440,7 +448,7 @@ export default function UsuariosPage() {
         </div>
       </div>
 
-      {/* ── Modal crear/editar usuario ── */}
+      {/* Modal crear/editar */}
       <Modal
         open={modalForm}
         onClose={() => {
@@ -476,7 +484,6 @@ export default function UsuariosPage() {
         }
       >
         <div className="space-y-4">
-          {/* Nombre */}
           <div>
             <label
               className="block text-[10px] font-bold uppercase tracking-wider mb-1.5"
@@ -487,11 +494,10 @@ export default function UsuariosPage() {
             <input
               value={form.nombre}
               onChange={(e) => setF("nombre", e.target.value)}
-              placeholder="Juan Pérez"
+              placeholder="Juan Perez"
               style={inputStyle}
             />
           </div>
-          {/* Email */}
           <div>
             <label
               className="block text-[10px] font-bold uppercase tracking-wider mb-1.5"
@@ -507,7 +513,6 @@ export default function UsuariosPage() {
               style={inputStyle}
             />
           </div>
-          {/* Rol */}
           <div>
             <label
               className="block text-[10px] font-bold uppercase tracking-wider mb-1.5"
@@ -522,105 +527,103 @@ export default function UsuariosPage() {
             >
               <option value="vendedor">Vendedor</option>
               <option value="bodega">Bodega</option>
-              <option value="admin">Admin</option>
               <option value="cajera">Cajera</option>
+              <option value="admin">Admin</option>
             </select>
           </div>
-          {/* Password — solo al crear */}
           {!editTarget && (
-            <div>
-              <label
-                className="block text-[10px] font-bold uppercase tracking-wider mb-1.5"
-                style={{ color: "var(--text-muted)" }}
-              >
-                Contraseña
-              </label>
-              <div
-                className="flex items-center gap-2 rounded-xl px-3"
-                style={{
-                  backgroundColor: "var(--surface-2)",
-                  border: "1px solid var(--border)",
-                }}
-              >
-                <input
-                  type={showPass ? "text" : "password"}
-                  value={form.password}
-                  onChange={(e) => setF("password", e.target.value)}
-                  placeholder="Mínimo 8 caracteres"
-                  className="flex-1 bg-transparent text-sm py-2.5 outline-none"
-                  style={{ color: "var(--text-primary)" }}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPass(!showPass)}
+            <>
+              <div>
+                <label
+                  className="block text-[10px] font-bold uppercase tracking-wider mb-1.5"
                   style={{ color: "var(--text-muted)" }}
                 >
-                  {showPass ? <FiEyeOff size={14} /> : <FiEye size={14} />}
-                </button>
-              </div>
-            </div>
-          )}
-          {/* PIN — solo al crear */}
-          {!editTarget && (
-            <div>
-              <label
-                className="block text-[10px] font-bold uppercase tracking-wider mb-1.5"
-                style={{ color: "var(--text-muted)" }}
-              >
-                PIN de autorización (6 caracteres)
-              </label>
-              <div className="flex gap-2">
+                  Contrasena
+                </label>
                 <div
-                  className="flex-1 flex items-center gap-2 rounded-xl px-3"
+                  className="flex items-center gap-2 rounded-xl px-3"
                   style={{
                     backgroundColor: "var(--surface-2)",
                     border: "1px solid var(--border)",
                   }}
                 >
                   <input
-                    type={showPin ? "text" : "password"}
-                    value={form.pin}
-                    onChange={(e) =>
-                      setF("pin", e.target.value.toUpperCase().slice(0, 6))
-                    }
-                    placeholder="Ej: AB3X9Z"
-                    maxLength={6}
-                    className="flex-1 bg-transparent text-sm py-2.5 outline-none font-mono tracking-widest uppercase"
+                    type={showPass ? "text" : "password"}
+                    value={form.password}
+                    onChange={(e) => setF("password", e.target.value)}
+                    placeholder="Minimo 8 caracteres"
+                    className="flex-1 bg-transparent text-sm py-2.5 outline-none"
                     style={{ color: "var(--text-primary)" }}
                   />
                   <button
                     type="button"
-                    onClick={() => setShowPin(!showPin)}
+                    onClick={() => setShowPass(!showPass)}
                     style={{ color: "var(--text-muted)" }}
                   >
-                    {showPin ? <FiEyeOff size={14} /> : <FiEye size={14} />}
+                    {showPass ? <FiEyeOff size={14} /> : <FiEye size={14} />}
                   </button>
                 </div>
-                <button
-                  onClick={handleGenerarPin}
-                  title="Generar PIN aleatorio"
-                  className="px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all"
-                  style={{
-                    backgroundColor: "var(--brand-subtle)",
-                    color: "var(--brand)",
-                    border: "1px solid var(--border)",
-                  }}
-                >
-                  <FiRefreshCw size={12} /> Auto
-                </button>
               </div>
-              <p
-                className="text-[10px] mt-1.5"
-                style={{ color: "var(--text-muted)" }}
-              >
-                El usuario usará este PIN para autorizar acciones críticas.
-              </p>
-            </div>
+              <div>
+                <label
+                  className="block text-[10px] font-bold uppercase tracking-wider mb-1.5"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  PIN de autorizacion (6 caracteres)
+                </label>
+                <div className="flex gap-2">
+                  <div
+                    className="flex-1 flex items-center gap-2 rounded-xl px-3"
+                    style={{
+                      backgroundColor: "var(--surface-2)",
+                      border: "1px solid var(--border)",
+                    }}
+                  >
+                    <input
+                      type={showPin ? "text" : "password"}
+                      value={form.pin}
+                      onChange={(e) =>
+                        setF("pin", e.target.value.toUpperCase().slice(0, 6))
+                      }
+                      placeholder="Ej: AB3X9Z"
+                      maxLength={6}
+                      className="flex-1 bg-transparent text-sm py-2.5 outline-none font-mono tracking-widest uppercase"
+                      style={{ color: "var(--text-primary)" }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPin(!showPin)}
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      {showPin ? <FiEyeOff size={14} /> : <FiEye size={14} />}
+                    </button>
+                  </div>
+                  <button
+                    onClick={handleGenerarPin}
+                    title="Generar PIN aleatorio"
+                    className="px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all"
+                    style={{
+                      backgroundColor: "var(--brand-subtle)",
+                      color: "var(--brand)",
+                      border: "1px solid var(--border)",
+                    }}
+                  >
+                    <FiRefreshCw size={12} /> Auto
+                  </button>
+                </div>
+                <p
+                  className="text-[10px] mt-1.5"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  El usuario usara este PIN para autorizar acciones criticas.
+                </p>
+              </div>
+            </>
           )}
         </div>
       </Modal>
 
-      {/* ── Modal cambiar PIN ── */}
+      {/* Modal cambiar PIN */}
       {pinTarget && (
         <Modal
           open={modalPin}
@@ -692,7 +695,7 @@ export default function UsuariosPage() {
         </Modal>
       )}
 
-      {/* ── Modal PIN generado — muéstraselo al admin ── */}
+      {/* Modal PIN generado */}
       {pinGenerado && (
         <Modal
           open={!!pinGenerado}
